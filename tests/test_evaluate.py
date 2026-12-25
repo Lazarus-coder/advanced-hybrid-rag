@@ -251,6 +251,17 @@ def test_write_markdown_table_returns_the_path(tmp_path):
     assert written.read_text(encoding="utf-8").startswith("| Metric | Value |")
 
 
+@pytest.mark.parametrize("tag", ["[Page 10]", "[Page 10 - report.pdf]"])
+def test_citation_requires_an_exact_page_number(tag):
+    contexts = [f"{tag} Revenue grew."]
+    answer = "Revenue grew [Page 1]. Revenue grew [Page 10]."
+
+    assert compute_citation_score(answer, contexts) == 0.5
+    assert compute_citation_score(answer, contexts, per_page_check=True) == 0.5
+    missing = compute_citation_precision(answer, contexts)["mismatched_citations"]
+    assert [(item["page"], item["reason"]) for item in missing] == [(1, "page_not_in_context")]
+
+
 def test_compute_citation_precision_detects_page_content_mismatch():
     contexts = [
         "[Page 1 - report.pdf]\nAcme Q4 revenue reached $12.5 Million.\n\n"
